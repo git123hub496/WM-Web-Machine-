@@ -1,33 +1,43 @@
 # WM Web Machine
 
-Local-first VM manager with a FastAPI host service, QEMU profiles, and per-VM Chrome PWA launch pages.
+An experimental, local-first QEMU manager with a FastAPI dashboard and per-VM Chrome PWA windows.
 
-## Requirements
-- Python 3.10+
-- QEMU (plus a platform accelerator: KVM, WHPX, or HVF)
-- Optional: OVMF/edk2 firmware, swtpm, virtio drivers, libvirt, and platform USB tools
+## What currently works
+- Host OS/architecture/RAM detection and a basic QEMU/KVM/HVF/WHPX probe.
+- VM metadata creation and QEMU process start/stop.
+- QCOW2 disk creation.
+- Ubuntu ISO download job with progress reporting (verify the downloaded ISO against Ubuntu's published SHA256SUMS before use).
+- QEMU VNC-over-WebSocket display path and a noVNC browser client (loads noVNC from jsDelivr, so the PWA needs internet access for that client).
+- Per-VM manifest and fullscreen/Keyboard Lock best-effort controls.
 
-## Run
+## Not production-complete
+- Windows 11 Secure Boot + persistent TPM 2.0 provisioning is not complete; do not treat the Windows 11 profile as install-ready.
+- Windows 10 may need a different disk/controller/driver profile and has not been validated.
+- ChromeOS Flex is not an officially supported QEMU guest and is blocked from launch in this build.
+- Audio streaming, snapshots, USB passthrough, shared folders, bridge networking, and automatic nested-virtualization setup are not implemented.
+- The display path depends on a QEMU build compiled with VNC WebSocket support. It has not been tested across all host platforms.
+- The Keyboard Lock API cannot override OS-reserved shortcuts. The escape combination is best-effort, not a guaranteed global host shortcut.
+
+## Host requirements
+- A real Windows, Linux, or macOS host where you can run a native Python service and QEMU.
+- x86_64 or aarch64 guest image matching the host/guest profile.
+- QEMU plus qemu-img. Linux hardware acceleration additionally requires accessible /dev/kvm. Windows requires a QEMU build with WHPX support and Windows Hypervisor Platform enabled. macOS uses HVF where supported.
+- UEFI firmware and TPM packages are needed for a properly configured Windows 11 VM; those are not fully provisioned by this release.
+
+A Chromebook running only ChromeOS cannot run this app as a normal website and cannot assume KVM access from the Linux development container. Check that QEMU and /dev/kvm are available inside the Linux environment before expecting hardware-accelerated VMs.
+
+## Install and run
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8765
 ```
-Open http://127.0.0.1:8765 for the manager.
 
-## Host setup
-Run the matching script in `scripts/` with administrator/root privileges. Scripts check/install QEMU where supported; they do not silently change firmware, enable virtualization in BIOS, create privileged network bridges, or reboot your computer.
+Open http://127.0.0.1:8765.
 
-## Guest image policy
-The catalog includes official vendor download pages. Ubuntu has a stable direct ISO URL. Microsoft and Google use dynamic or recovery-tool distribution flows, so Windows and ChromeOS Flex are intentionally manual-import entries until an official stable direct artifact URL is available. Use the Custom Image workflow for downloaded images.
+Run the matching script in `scripts/` to install QEMU where supported. Review scripts before running them with administrator/root privileges. They do not change BIOS/UEFI settings or enable nested virtualization.
 
-## Security
-The API binds to loopback only. Do not expose it to your LAN or the public internet. VM start is restricted to catalog profiles and image paths under the app data directory. QEMU still runs with the permissions of the logged-in user.
-
-## Current limitations
-- Chrome Keyboard Lock is best-effort and cannot override OS-reserved shortcuts.
-- ChromeOS Flex is not a supported general-purpose QEMU guest; boot success is not guaranteed.
-- Nested virtualization, USB passthrough, audio, snapshots, and shared folders depend on host OS, QEMU build, permissions, and guest drivers.
-- The initial release provides QEMU process lifecycle and browser console scaffolding; it is not a production remote-desktop transport. Add a QEMU display bridge (WebRTC/SPICE gateway) before expecting interactive video/audio streaming.
+## Data and security
+VM metadata, disks, logs, and downloaded images are stored under `~/.wm-web-machine`. The API binds to loopback. Do not expose it to your LAN or the public internet. Imported image paths are read by the local service, so only import images you trust.
