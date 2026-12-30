@@ -1,0 +1,97 @@
+{
+  "items": [
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu",
+      "version": "24.04 LTS",
+      "family": "linux",
+      "arch": [
+        "x86_64",
+        "aarch64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 4096,
+      "disk_gb": 40,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://ubuntu.com/download/desktop",
+      "download_url": "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.iso",
+      "filename": "ubuntu-24.04.3-desktop-amd64.iso",
+      "notes": "Direct x86_64 desktop ISO. Verify current checksum against Ubuntu's published checksums."
+    },
+    {
+      "id": "windows11",
+      "name": "Windows 11",
+      "version": "11",
+      "family": "windows",
+      "arch": [
+        "x86_64"
+      ],
+      "firmware": "uefi-secure",
+      "ram_mb": 8192,
+      "disk_gb": 80,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://www.microsoft.com/software-download/windows11",
+      "download_url": null,
+      "notes": "Download the ISO from Microsoft; URL is dynamic. Requires OVMF, swtpm, and appropriate VirtIO drivers."
+    },
+    {
+      "id": "windows10",
+      "name": "Windows 10",
+      "version": "10",
+      "family": "windows",
+      "arch": [
+        "x86_64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 4096,
+      "disk_gb": 64,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://www.microsoft.com/software-download/windows10",
+      "download_url": null,
+      "notes": "Microsoft distribution URL is dynamic. Support lifecycle has ended for standard editions."
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora Workstation",
+      "version": "latest",
+      "family": "linux",
+      "arch": [
+        "x86_64",
+        "aarch64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 4096,
+      "disk_gb": 40,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://fedoraproject.org/workstation/download",
+      "download_url": null,
+      "notes": "Select the current official ISO and import it."
+    },
+    {
+      "id": "chromeos-flex",
+      "name": "ChromeOS Flex",
+      "version": "recovery",
+      "family": "chromeos",
+      "arch": [
+        "x86_64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 4096,
+      "disk_gb": 32,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://support.google.com/chromeosflex/answer/11552529",
+      "download_url": null,
+      "notes": "Use Google's Chromebook Recovery Utility to create/download recovery media. Not an officially supported QEMU guest; compatibility is experimental."
+    }
+  ],
+  "custom": {
+    "id": "custom",
+    "name": "Custom ISO/Image",
+    "url": null
+  }
+}
