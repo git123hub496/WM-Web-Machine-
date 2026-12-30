@@ -11,6 +11,16 @@ async function api(url,opts){const r=await fetch(url,opts);const d=await r.json(
 async function init(){const h=await api('/api/host');document.querySelector('#host').innerHTML='<b>'+h.os+' · '+h.architecture+'</b> · '+h.logical_cpus+' logical CPUs · '+(h.ram_total_bytes/1073741824).toFixed(1)+' GB RAM · '+h.accelerator+'<br>QEMU: '+(h.qemu_path||'not detected')+'<br>Virtualization: '+(h.virtualization_extensions.join(', ')||'not confirmed')+'<br><span class="muted">'+h.nested_virtualization+'</span>';
 const c=await api('/api/catalog');document.querySelector('#os').innerHTML=c.items.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')+'<option value="custom">Custom ISO/Image</option>';document.querySelector('#catalog').innerHTML=c.items.map(x=>'<article class="tile"><h3>'+x.name+'</h3><p class="muted">'+x.version+' · '+x.ram_mb+' MB RAM · '+x.disk_gb+' GB disk</p><p class="muted">'+x.notes+'</p><a href="'+x.url+'" target="_blank" rel="noreferrer">Official download page ↗</a></article>').join('');await refresh()}
 async function refresh(){const v=await api('/api/vms');document.querySelector('#vms').innerHTML=v.length?v.map(x=>'<article class="tile"><h3>'+x.name+'</h3><p class="muted">'+x.profile.name+' · '+x.status+'</p><button onclick="action(\''+x.id+'\',\'start\')">Start</button> <button class="secondary" onclick="action(\''+x.id+'\',\'stop\')">Stop</button> <a href="/vm/'+x.id+'/" target="_blank">Open PWA</a></article>').join(''):'<p class="muted">No VMs created yet.</p>'}
+
+async function downloadOS(id){
+ try{
+  const d=await api('/api/catalog/'+id+'/download',{method:'POST'});
+  if(d.manual){alert('This OS uses an official manual download flow. Open: '+d.url+'\\nAfter downloading, enter the image path above.');window.open(d.url,'_blank','noopener');return}
+  const notice=document.createElement('p');notice.className='muted';notice.textContent='Download queued…';document.querySelector('#catalog').after(notice);
+  let done=false;
+  while(!done){await new Promise(r=>setTimeout(r,1200));const s=await api('/api/downloads/'+d.job_id);notice.textContent='Download: '+s.status+(s.progress==null?'':' · '+s.progress+'%');if(s.status==='complete'){document.querySelector('#image').value=s.path;notice.textContent='Download complete. Image path filled in.';done=true}else if(s.status==='error'){notice.textContent='Download failed: '+s.error;done=true}}
+ }catch(e){alert(e.message)}
+}
 async function action(id,a){try{await api('/api/vms/'+id+'/'+a,{method:'POST'});await refresh()}catch(e){alert(e.message)}}
 document.querySelector('#create').onclick=async()=>{try{const x=await api('/api/vms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.querySelector('#name').value,os_id:document.querySelector('#os').value,image_path:document.querySelector('#image').value||null})});await refresh();alert('VM created. Install it as a Chrome app from '+location.origin+x.pwa_url)}catch(e){alert(e.message)}};
 init().catch(e=>document.querySelector('#host').textContent=e.message);
