@@ -67,18 +67,19 @@ def qemu_command(vm, info):
     arch=info["architecture"]
     if arch not in profile["arch"]: raise HTTPException(409,f'{profile["name"]} has no {arch} guest profile.')
     if profile["family"]=="chromeos": raise HTTPException(409,"ChromeOS Flex is not a supported QEMU guest. Booting its recovery image is experimental and is disabled rather than advertised as working.")
+    if vm["os_id"]=="windows11": raise HTTPException(409,"Windows 11 is not install-ready yet: this build does not provision Secure Boot firmware variables and a persistent TPM 2.0 device.")
     accel=info["accelerator"]
     cpu="host" if accel in ("kvm","hvf") else "max"
     machine="q35" if arch=="x86_64" else "virt"
     display=int(vm["id"][:4],16)%800
     wsport=5700+display
-    cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"])," -m".strip(),str(vm["memory_mb"]),"-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-drive",f"file={vm['disk_path']},if=virtio,format=qcow2","-cdrom",str(image),"-boot","order=d","-device","usb-tablet","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
+    cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"]),"-m",str(vm["memory_mb"]),"-display","none","-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-cdrom",str(image),"-boot","order=d","-device","usb-tablet","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
     if profile["family"]=="windows":
-        cmd += ["-device","qemu-xhci"]
+        cmd += ["-device","ich9-ahci,id=sata","-drive",f"file={vm['disk_path']},if=none,id=osdisk,format=qcow2","-device","ide-hd,drive=osdisk,bus=sata.0","-device","qemu-xhci"]
         if shutil.which("swtpm"):
             # TPM requires a separately managed swtpm process and persistent state; do not pretend this flag alone configures it.
             pass
-    else: cmd += ["-device","virtio-vga"]
+    else: cmd += ["-drive",f"file={vm['disk_path']},if=virtio,format=qcow2","-device","virtio-vga"]
     return cmd,wsport
 
 @app.get("/",response_class=HTMLResponse)
