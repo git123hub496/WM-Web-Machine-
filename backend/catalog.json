@@ -3,19 +3,19 @@
     {
       "id": "ubuntu",
       "name": "Ubuntu",
-      "version": "24.04 LTS",
+      "version": "24.04.5.1 LTS",
       "family": "linux",
       "arch": [
         "x86_64",
         "aarch64"
       ],
       "firmware": "uefi",
-      "ram_mb": 4096,
+      "ram_mb": 6144,
       "disk_gb": 40,
       "cpus": 4,
       "accelerator": "auto",
       "url": "https://ubuntu.com/download/desktop",
-      "download_url": "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.iso",
+      "download_url": "https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso",
       "filename": "ubuntu-24.04.3-desktop-amd64.iso",
       "notes": "Direct x86_64 desktop ISO. Verify current checksum against Ubuntu's published checksums."
     },
