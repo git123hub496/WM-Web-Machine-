@@ -39,12 +39,22 @@ def host_info():
     requested={"linux":"kvm","windows":"whpx","darwin":"hvf"}.get(system,"tcg")
     accel_list=""
     if qemu:
-        try: accel_list=subprocess.run([qemu,"-accel","help"],capture_output=True,text=True,timeout=5).stdout.lower()
-        except Exception: pass
+        try:
+            probe=subprocess.run([qemu,"-accel","help"],capture_output=True,text=True,timeout=5)
+            accel_list=(probe.stdout+probe.stderr).lower()
+        except Exception:
+            pass
     acceleration=bool(qemu) and requested in accel_list
-    if system=="linux": acceleration = acceleration and Path("/dev/kvm").exists()
-    if system=="windows": acceleration = acceleration and "true" in subprocess.run(["powershell","-NoProfile","-Command","(Get-CimInstance Win32_ComputerSystem).HypervisorPresent"],capture_output=True,text=True,timeout=5).stdout.lower()
-    if system=="darwin": acceleration = acceleration and platform.mac_ver()[0] != ""
+    if system=="linux":
+        acceleration=acceleration and Path("/dev/kvm").exists()
+    if system=="windows":
+        try:
+            hv=subprocess.run(["powershell","-NoProfile","-Command","(Get-CimInstance Win32_ComputerSystem).HypervisorPresent"],capture_output=True,text=True,timeout=5).stdout.lower()
+            acceleration=acceleration and "true" in hv
+        except Exception:
+            acceleration=False
+    if system=="darwin":
+        acceleration=acceleration and bool(platform.mac_ver()[0])
     return {"os":system,"os_version":platform.version(),"architecture":arch,"cpu":platform.processor() or machine,"logical_cpus":os.cpu_count(),"ram_total_bytes":psutil.virtual_memory().total,"ram_available_bytes":psutil.virtual_memory().available,"virtualization_extensions":sorted(flags),"qemu_path":qemu,"accelerator":accel if acceleration else "tcg","hardware_acceleration_available":acceleration,"gpu":"GPU detection is not reliable through portable Python APIs; install a platform-specific probe for exact model/VRAM.","nested_virtualization":"Host firmware and hypervisor dependent; this application will not change BIOS/UEFI settings."}
 
 class CreateVM(BaseModel):
