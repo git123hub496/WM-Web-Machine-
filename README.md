@@ -17,6 +17,16 @@ bash start.sh
 
 The command clones the GitHub repository the first time. On later runs it pulls the newest changes before starting. The launcher creates a Python virtual environment for the app's dependencies, starts the web server, and opens:
 
+**Debian / Chromebook Linux prerequisite:** if setup reports that `ensurepip` or `venv` is unavailable, install the matching package first. For Python 3.13, run:
+
+```bash
+sudo apt update && sudo apt install -y python3.13-venv
+rm -rf .venv
+bash start.sh
+```
+
+If your terminal reports a different Python version, install `python3-venv` or the matching `python3.X-venv` package instead.
+
 `http://127.0.0.1:8765`
 
 Keep the terminal open while using the dashboard. Press **Ctrl+C** in that terminal to stop it.
