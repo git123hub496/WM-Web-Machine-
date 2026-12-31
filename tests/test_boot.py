@@ -76,6 +76,13 @@ def test_linux_arm_qemu_uses_usb_boot_media_too(tmp_path, monkeypatch):
     iso.write_bytes(b"linux arm installer")
     disk = tmp_path / "linux.qcow2"
     monkeypatch.setattr(avm, "DISKS", tmp_path)
+    original_is_file = Path.is_file
+    firmware_files = {
+        "/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd",
+        "/usr/share/AAVMF/AAVMF_VARS.fd",
+    }
+    monkeypatch.setattr(Path, "is_file", lambda path: str(path) in firmware_files or original_is_file(path))
+    monkeypatch.setattr(avm.shutil, "copy2", lambda src, dst: Path(dst).write_bytes(b"vars"))
     vm = {
         "id": "abcd1234", "name": "linuxmint", "image_path": str(iso),
         "disk_path": str(disk), "cpus": 2, "memory_mb": 4096,
