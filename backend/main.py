@@ -109,7 +109,14 @@ def load_vm(ident):
     if not ident.isalnum() or len(ident)>16: raise HTTPException(400,"Invalid VM ID")
     p=VMS/f"{ident}.json"
     if not p.exists(): raise HTTPException(404,"VM not found")
-    return json.loads(p.read_text()),p
+    vm=json.loads(p.read_text())
+    # Upgrade older Custom VMs in place when their ISO identifies Windows media.
+    image=Path(vm["image_path"]) if vm.get("image_path") else None
+    detected=profile_for_image(vm.get("os_id","custom"), vm.get("profile",{}), image)
+    if detected != vm.get("profile"):
+        vm["profile"]=detected
+        p.write_text(json.dumps(vm,indent=2))
+    return vm,p
 
 def qemu_command(vm, info):
     profile = vm["profile"]
