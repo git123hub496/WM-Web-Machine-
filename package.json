@@ -1,68 +1,13 @@
 {
   "name": "avm-adrians-virtual-machines",
-  "version": "0.1.3",
+  "version": "1.0.0",
   "private": true,
-  "description": "AVM — Adrian's Virtual Machines",
-  "main": "desktop/main.cjs",
+  "description": "AVM — Adrian's Virtual Machines (local web application)",
   "scripts": {
-    "dev": "electron .",
-    "build:backend": "pyinstaller --clean --noconfirm --distpath dist-backend avm-backend.spec",
-    "dist": "npm run build:backend && electron-builder --publish never"
+    "start": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8765",
+    "dev": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8765"
   },
-  "devDependencies": {
-    "electron": "^35.0.0",
-    "electron-builder": "^26.0.12"
-  },
-  "dependencies": {
-    "electron-updater": "^6.6.2"
-  },
-  "build": {
-    "appId": "com.adrian.avm",
-    "productName": "AVM",
-    "asar": true,
-    "files": [
-      "desktop/**/*",
-      "frontend/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "dist-backend",
-        "to": "backend"
-      }
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "git123hub496",
-        "repo": "WM-Web-Machine-"
-      }
-    ],
-    "mac": {
-      "target": [
-        "dmg"
-      ]
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "maintainer": "Adrian Rarey",
-      "category": "Utility",
-      "synopsis": "Adrian's Virtual Machines",
-      "description": "Desktop virtual machine manager",
-      "syncDesktopName": true
-    }
-  },
-  "author": "Adrian Rarey",
-  "desktopName": "com.adrian.avm"
+  "engines": {
+    "node": ">=18 (not required to run AVM)"
+  }
 }
