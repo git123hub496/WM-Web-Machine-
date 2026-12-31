@@ -68,3 +68,23 @@ def test_windows_arm_qemu_uses_secure_uefi_usb_iso_and_nvme(tmp_path, monkeypatc
     assert any(item.startswith("nvme,drive=osdisk") for item in cmd)
     assert any("AAVMF_CODE.ms.fd" in item for item in cmd)
     assert "-cdrom" not in cmd
+
+
+
+def test_linux_arm_qemu_uses_usb_boot_media_too(tmp_path, monkeypatch):
+    iso = tmp_path / "linux-arm.iso"
+    iso.write_bytes(b"linux arm installer")
+    disk = tmp_path / "linux.qcow2"
+    monkeypatch.setattr(avm, "DISKS", tmp_path)
+    vm = {
+        "id": "abcd1234", "name": "linuxmint", "image_path": str(iso),
+        "disk_path": str(disk), "cpus": 2, "memory_mb": 4096,
+        "profile": {"family": "linux", "arch": ["aarch64"]},
+    }
+    cmd, _ = avm.qemu_command(vm, {
+        "architecture": "aarch64", "qemu_path": "/usr/bin/qemu-system-aarch64",
+        "accelerator": "tcg",
+    })
+    assert "qemu-xhci,id=usb" in cmd
+    assert any(item.startswith("usb-storage,drive=installmedia") for item in cmd)
+    assert "-cdrom" not in cmd
