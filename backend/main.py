@@ -96,7 +96,7 @@ def qemu_command(vm, info):
         if shutil.which("swtpm"):
             # TPM requires a separately managed swtpm process and persistent state; do not pretend this flag alone configures it.
             pass
-    else: cmd += ["-drive",f"file={vm['disk_path']},if=virtio,format=qcow2","-device","virtio-vga"]
+    else: cmd += ["-drive",f"file={vm['disk_path']},if=virtio,format=qcow2"]
     return cmd,wsport
 
 @app.get("/",response_class=HTMLResponse)
