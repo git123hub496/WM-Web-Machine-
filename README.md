@@ -16,7 +16,7 @@ Installers are published as GitHub Releases after a version tag is built.
 ### Linux / Chromebook Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/install-linux.sh | bash
+git clone https://github.com/git123hub496/WM-Web-Machine-.git avm-installer && cd avm-installer && bash install-linux.sh
 ```
 
 ### macOS
