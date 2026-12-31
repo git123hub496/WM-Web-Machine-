@@ -13,12 +13,16 @@
     "electron": "^35.0.0",
     "electron-builder": "^26.0.12"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "build": {
     "appId": "com.adrian.avm",
     "productName": "AVM",
     "asar": true,
     "files": [
       "desktop/**/*",
+      "frontend/**/*",
       "package.json"
     ],
     "extraResources": [
@@ -30,6 +34,13 @@
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "git123hub496",
+        "repo": "WM-Web-Machine-"
+      }
+    ],
     "mac": {
       "target": [
         "dmg"
