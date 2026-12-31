@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/i
 irm https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/install-windows.ps1 | iex
 ```
 
-The installer scripts download the matching AVM release package. If no release is published yet, the installer reports that rather than pretending the app was installed.
+The Linux installer downloads the published Debian package when available. If a release has not been published yet, it clones or updates the source, installs build prerequisites, builds AVM locally, installs the resulting Debian package, and launches the desktop app. The macOS and Windows installers currently require published release assets.
 
 ## Build AVM from source
 
