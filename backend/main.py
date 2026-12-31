@@ -20,9 +20,21 @@ CATALOG_LAST_FETCH = 0
 LOCK = threading.Lock()
 app = FastAPI(title="WM Web Machine", version="0.2.0")
 app.mount("/static", StaticFiles(directory=ROOT/"frontend"), name="static")
-NOVNC = ROOT / "node_modules" / "@novnc" / "novnc"
-if NOVNC.is_dir():
-    app.mount("/novnc", StaticFiles(directory=NOVNC), name="novnc")
+# noVNC's browser-ready ES modules come from the full upstream distribution.
+# Debian/ChromeOS Linux installs these under /usr/share/novnc; a bundled copy
+# can also live in vendor/novnc. The npm package is CommonJS/lib-only and is
+# deliberately not treated as a browser-ready core/ distribution.
+NOVNC_CANDIDATES = [ROOT / "vendor" / "novnc", Path("/usr/share/novnc")]
+NOVNC = next((path for path in NOVNC_CANDIDATES if (path / "core" / "rfb.js").is_file()), None)
+if NOVNC is not None:
+    app.mount("/novnc", StaticFiles(directory=NOVNC, check_dir=True), name="novnc")
+else:
+    @app.get("/novnc/core/rfb.js")
+    def novnc_missing():
+        return JSONResponse(
+            status_code=503,
+            content={"error": "noVNC browser files are missing", "fix": "Install the system noVNC package: sudo apt-get update && sudo apt-get install -y novnc, then restart AVM."},
+        )
 app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:8765","http://localhost:8765"], allow_methods=["*"], allow_headers=["*"])
 
 def host_info():
