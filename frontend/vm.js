@@ -16,8 +16,8 @@
       if(!current||!current.wsport)throw new Error('VM has no VNC WebSocket port. Stop and start the VM again.');
       status.textContent='Loading VNC display client…';
       let RFB;
-      try { ({default:RFB}=await import('https://cdn.jsdelivr.net/npm/@novnc/novnc@1.5.0/core/rfb.js')); }
-      catch(e){throw new Error('Could not load noVNC from jsDelivr. Check your internet connection or whether the CDN is blocked. '+(e?.message||e));}
+      try { ({default:RFB}=await import('/novnc/core/rfb.js')); }
+      catch(e){throw new Error('Could not load AVM's locally installed noVNC files. Run npm install in the AVM folder and restart AVM. '+(e?.message||e));}
       const url='ws://'+location.hostname+':'+current.wsport;
       status.textContent='Connecting to VM display at '+url+'…';
       rfb=new RFB(screen,url);
