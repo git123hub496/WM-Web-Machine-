@@ -95,6 +95,47 @@ def iso_volume_label(image: Path) -> str:
         pass
     return ""
 
+def iso_boot_arch(image: Path) -> Optional[str]:
+    """Return the CPU an ISO boots on, judged by the loaders in /EFI/BOOT."""
+    try:
+        with image.open("rb") as f:
+            def entries(record):
+                f.seek(int.from_bytes(record[2:6], "little") * 2048)
+                data = f.read(min(int.from_bytes(record[10:14], "little"), 1 << 20))
+                i, found = 0, {}
+                while i < len(data):
+                    n = data[i]
+                    if n == 0:
+                        i = (i // 2048 + 1) * 2048
+                        continue
+                    r = data[i:i + n]
+                    found[r[33:33 + r[32]].decode("ascii", "ignore").upper().split(";")[0].rstrip(".")] = r
+                    i += n
+                return found
+            f.seek(16 * 2048)
+            pvd = f.read(2048)
+            if pvd[1:6] != b"CD001":
+                return None
+            names = entries(entries(entries(pvd[156:190])["EFI"])["BOOT"])
+    except (OSError, KeyError, IndexError, ValueError):
+        return None
+    arm = any(n.startswith("BOOTAA64") for n in names)
+    x86 = any(n.startswith("BOOTX64") for n in names)
+    return "aarch64" if arm and not x86 else "x86_64" if x86 and not arm else None
+
+
+def os_icon(vm) -> str:
+    image = vm.get("image_path")
+    label = iso_volume_label(Path(image)) if image else ""
+    raw = " ".join([vm.get("name", ""), vm.get("os_id", ""), vm.get("profile", {}).get("id", ""), label])
+    text = "".join(c for c in raw.lower() if c.isalnum())
+    for key in ("linuxmint", "ubuntu", "debian", "fedora", "kali", "archlinux", "manjaro", "opensuse",
+                "rocky", "alpine", "freebsd", "chromeos", "macos", "windows"):
+        if key in text or (key == "linuxmint" and "mint" in text):
+            return key
+    return "linux"
+
+
 def profile_for_image(os_id: str, profile: dict, image: Optional[Path]) -> dict:
     if os_id != "custom" or image is None:
         return profile
@@ -128,14 +169,20 @@ def qemu_command(vm, info):
     qemu = info["qemu_path"]
     if not qemu:
         raise HTTPException(409, "QEMU is not installed. Run the host setup script.")
-    arch = info["architecture"]
+    host_arch = info["architecture"]
+    arch = iso_boot_arch(image) or host_arch
+    if arch != host_arch:
+        qemu = shutil.which(f"qemu-system-{arch}")
+        if not qemu:
+            package = "qemu-system-x86" if arch == "x86_64" else "qemu-system-arm"
+            raise HTTPException(409, f"This is an {arch} ISO on an {host_arch} computer. Install {package}, or use an {host_arch} ISO.")
     if arch not in profile["arch"]:
         raise HTTPException(409, f'{profile["name"]} has no {arch} guest profile.')
     if profile["family"] == "chromeos":
         raise HTTPException(409, "ChromeOS recovery media is device-specific and is not a supported generic QEMU guest.")
     if profile["family"] == "macos":
         raise HTTPException(409, "Apple Silicon macOS uses Apple restore images and virtualization APIs; this QEMU guest path does not support it.")
-    accel = info["accelerator"]
+    accel = info["accelerator"] if arch == host_arch else "tcg"
     cpu = "host" if accel in ("kvm", "hvf") else "max"
     machine = "q35" if arch == "x86_64" else "virt"
     display = int(vm["id"][:4], 16) % 800
@@ -156,6 +203,11 @@ def qemu_command(vm, info):
     else:
         cmd += ["-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
                 "-device", "ide-cd,drive=installmedia,bootindex=1"]
+    if arch == "aarch64":
+        cmd += ["-device", "ramfb" if is_windows else "virtio-gpu-pci",
+                "-device", "usb-kbd,bus=usb.0", "-device", "usb-tablet,bus=usb.0"]
+    else:
+        cmd += ["-device", "qemu-xhci,id=usb", "-device", "usb-tablet,bus=usb.0"]
     if arch == "aarch64":
         firmware_dir = Path("/usr/share/AAVMF")
         if is_windows:
@@ -190,7 +242,7 @@ def qemu_command(vm, info):
     elif is_windows:
         cmd += ["-device", "ich9-ahci,id=sata",
                 "-drive", f"file={vm['disk_path']},if=none,id=osdisk,format=qcow2",
-                "-device", "ide-hd,drive=osdisk,bus=sata.0", "-device", "qemu-xhci"]
+                "-device", "ide-hd,drive=osdisk,bus=sata.0"]
     else:
         cmd += ["-drive", f"file={vm['disk_path']},if=virtio,format=qcow2"]
     return cmd, wsport
@@ -302,6 +354,7 @@ def list_vms():
     for p in VMS.glob("*.json"):
         vm=json.loads(p.read_text()); pid=vm.get("process_id")
         vm["status"]="running" if pid and psutil.pid_exists(pid) else "stopped"
+        vm["icon"]=os_icon(vm)
         result.append(vm)
     return result
 
@@ -358,7 +411,7 @@ def show_command(ident:str):
 @app.get("/vm/{ident}/",response_class=HTMLResponse)
 def vm_window(ident:str):
     vm,_=load_vm(ident)
-    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{vm['name']} — WM Web Machine</title><style>html,body{{margin:0;width:100%;height:100%;background:#080d18;color:#f4f6fb;font:15px system-ui}}header{{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#111a2e}}#screen{{height:calc(100% - 48px);width:100%;display:flex;align-items:center;justify-content:center}}#screen canvas{{max-width:100%;max-height:100%}}button{{padding:8px 13px;margin-left:6px;border:0;border-radius:8px;cursor:pointer}}#status{{color:#b9c7df}}#screen canvas{{outline:0}}</style></head><body><header><b>{vm['name']}</b><span id="status">Starting display…</span><span><button id="full">Fullscreen</button><button id="grab">Keyboard capture</button><button id="release">Release (Ctrl+Alt+Shift+Esc)</button></span></header><div id="screen" tabindex="0"></div><script type="module" src="/static/vm.js"></script></body></html>"""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{vm['name']} — WM Web Machine</title><style>html,body{{margin:0;width:100%;height:100%;background:#050b1a;color:#eaf1ff;font:14px system-ui}}header{{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#0b1736;border-bottom:1px solid #1e3566}}#screen{{height:calc(100% - 48px);width:100%;display:flex;align-items:center;justify-content:center}}#screen canvas{{max-width:100%;max-height:100%}}button{{padding:7px 12px;margin-left:6px;border:1px solid #2c4a86;background:#132450;color:#eaf1ff;border-radius:8px;cursor:pointer}}#status{{color:#9db1da}}#screen canvas{{outline:0}}</style></head><body><header><b>{vm['name']}</b><span id="status">Starting display…</span><span><button id="full">Fullscreen</button><button id="grab">Keyboard capture</button><button id="release">Release (Ctrl+Alt+Shift+Esc)</button></span></header><div id="screen" tabindex="0"></div><script type="module" src="/static/vm.js"></script></body></html>"""
 
 @app.post("/api/catalog/{os_id}/download")
 def download_os(os_id:str):
