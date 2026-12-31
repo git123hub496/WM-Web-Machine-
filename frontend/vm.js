@@ -21,7 +21,12 @@
       const url='ws://'+location.hostname+':'+current.wsport;
       status.textContent='Connecting to VM display at '+url+'…';
       rfb=new RFB(screen,url);
-      rfb.scaleViewport=true;rfb.resizeSession=true;rfb.showDotCursor=true;
+      // QEMU's built-in VNC server does not implement the ExtendedDesktopSize
+      // protocol needed for remote desktop resizing. Ask noVNC to scale locally
+      // instead of sending SetDesktopSize requests that QEMU will reject.
+      rfb.scaleViewport=true;
+      rfb.resizeSession=false;
+      rfb.showDotCursor=true;
       rfb.addEventListener('connect',()=>status.textContent='Connected · click the desktop to send input');
       rfb.addEventListener('disconnect',e=>fail('VNC disconnected'+(e.detail?.clean?' cleanly':'; check QEMU log and WebSocket port '+current.wsport)));
       rfb.addEventListener('securityfailure',e=>fail('VNC security error: '+(e.detail?.reason||'unknown')));
