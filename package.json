@@ -6,7 +6,7 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "electron .",
-    "build:backend": "pyinstaller --clean --noconfirm avm-backend.spec",
+    "build:backend": "pyinstaller --clean --noconfirm --distpath dist-backend avm-backend.spec",
     "dist": "npm run build:backend && electron-builder"
   },
   "devDependencies": {
