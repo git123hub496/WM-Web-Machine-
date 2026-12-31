@@ -83,6 +83,28 @@ class CreateVM(BaseModel):
     disk_gb: Optional[int] = Field(default=None,ge=8,le=2048)
 
 def safe_name(s): return "".join(c for c in s.lower() if c.isalnum() or c in "-_")[:48] or "vm"
+
+def iso_volume_label(image: Path) -> str:
+    try:
+        with image.open("rb") as stream:
+            stream.seek(16 * 2048)
+            descriptor = stream.read(2048)
+        if len(descriptor) == 2048 and descriptor[1:6] == b"CD001" and descriptor[6] == 1:
+            return descriptor[40:72].decode("ascii", errors="ignore").strip()
+    except OSError:
+        pass
+    return ""
+
+def profile_for_image(os_id: str, profile: dict, image: Optional[Path]) -> dict:
+    if os_id != "custom" or image is None:
+        return profile
+    label = iso_volume_label(image).upper().replace(" ", "")
+    if label.startswith("CCCOMA_A64FRE") or "ARM64" in label:
+        return {**profile, "id": "windows11-arm64", "name": "Windows 11 ARM64", "family": "windows", "arch": ["aarch64"], "firmware": "uefi-secure", "ram_mb": 8192, "cpus": 4, "disk_gb": 80}
+    if label.startswith("CCCOMA_X64FRE"):
+        return {**profile, "id": "windows11", "name": "Windows 11 x86-64", "family": "windows", "arch": ["x86_64"], "firmware": "uefi-secure", "ram_mb": 8192, "cpus": 4, "disk_gb": 80}
+    return profile
+
 def load_vm(ident):
     if not ident.isalnum() or len(ident)>16: raise HTTPException(400,"Invalid VM ID")
     p=VMS/f"{ident}.json"
