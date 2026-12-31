@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "electron .",
     "build:backend": "pyinstaller --clean --noconfirm --distpath dist-backend avm-backend.spec",
-    "dist": "npm run build:backend && electron-builder"
+    "dist": "npm run build:backend && electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -17,11 +17,39 @@
     "appId": "com.adrian.avm",
     "productName": "AVM",
     "asar": true,
-    "files": ["desktop/**/*", "package.json"],
-    "extraResources": [{"from": "dist-backend", "to": "backend"}],
-    "directories": {"output": "release"},
-    "mac": {"target": ["dmg"]},
-    "win": {"target": ["nsis"]},
-    "linux": {"target": ["AppImage", "deb"]}
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-backend",
+        "to": "backend"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "Adrian Rarey",
+      "category": "Utility",
+      "desktopName": "AVM",
+      "synopsis": "Adrian's Virtual Machines",
+      "description": "Desktop virtual machine manager"
+    }
   }
 }
