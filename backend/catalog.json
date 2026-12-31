@@ -2,11 +2,30 @@
   "items": [
     {
       "id": "ubuntu",
-      "name": "Ubuntu",
-      "version": "24.04.5.1 LTS",
+      "name": "Ubuntu Server ARM64",
+      "version": "26.10",
       "family": "linux",
       "arch": [
-        "x86_64",
+        "aarch64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 4096,
+      "disk_gb": 30,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://cdimages.ubuntu.com/ubuntu/releases/26.10/release/",
+      "download_url": "https://cdimages.ubuntu.com/ubuntu/releases/26.10/release/ubuntu-26.10-live-server-arm64.iso",
+      "filename": "ubuntu-26.10-live-server-arm64.iso",
+      "recommended": true,
+      "installable": true,
+      "notes": "Native ARM64 installer for ARMv8/AArch64 virtual machines. Server edition; install a desktop environment afterward if desired."
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora Workstation ARM64",
+      "version": "45",
+      "family": "linux",
+      "arch": [
         "aarch64"
       ],
       "firmware": "uefi",
@@ -14,14 +33,116 @@
       "disk_gb": 40,
       "cpus": 4,
       "accelerator": "auto",
+      "url": "https://fedoraproject.org/workstation/download/",
+      "download_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/aarch64/iso/Fedora-Workstation-45-1.4-aarch64.iso",
+      "filename": "Fedora-Workstation-45-1.4-aarch64.iso",
+      "recommended": true,
+      "installable": true,
+      "notes": "Native ARM64 Fedora live desktop ISO. Verify the download using Fedora's signed checksum from its download page."
+    },
+    {
+      "id": "debian",
+      "name": "Debian ARM64",
+      "version": "13.8",
+      "family": "linux",
+      "arch": [
+        "aarch64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 2048,
+      "disk_gb": 24,
+      "cpus": 2,
+      "accelerator": "auto",
+      "url": "https://www.debian.org/CD/netinst/",
+      "download_url": "https://cloudfront.debian.net/debian-cd/current/arm64/iso-cd/debian-13.8.0-arm64-netinst.iso",
+      "filename": "debian-13.8.0-arm64-netinst.iso",
+      "recommended": true,
+      "installable": true,
+      "notes": "Official ARM64 network installer. Internet connection is needed during installation."
+    },
+    {
+      "id": "chromeos-arm",
+      "name": "ChromeOS for ARM (device recovery)",
+      "version": "device-specific",
+      "family": "chromeos",
+      "arch": [
+        "aarch64"
+      ],
+      "firmware": "device-specific",
+      "ram_mb": 4096,
+      "disk_gb": 32,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://support.google.com/chromebook/answer/1080595",
+      "download_url": null,
+      "filename": null,
+      "recommended": false,
+      "installable": false,
+      "notes": "Google recovery images are device-specific recovery media, not generic ARM64 VM ISOs. Use Chromebook Recovery Utility for the exact Chromebook model; AVM cannot boot these as a generic VM."
+    },
+    {
+      "id": "macos-arm",
+      "name": "macOS for Apple Silicon (restore image)",
+      "version": "Apple-supplied",
+      "family": "macos",
+      "arch": [
+        "aarch64"
+      ],
+      "firmware": "apple-virtualization",
+      "ram_mb": 8192,
+      "disk_gb": 64,
+      "cpus": 4,
+      "accelerator": "hvf",
+      "url": "https://support.apple.com/guide/apple-configurator-mac/revive-or-restore-a-mac-apdd5f3c75ad/mac",
+      "download_url": null,
+      "filename": null,
+      "recommended": false,
+      "installable": false,
+      "notes": "Apple Silicon macOS is restored from Apple-signed IPSW/restore images, not a generic ISO. Apple virtualization requires Apple hardware and a supported virtualization framework; AVM's current QEMU flow does not install this guest."
+    },
+    {
+      "id": "ubuntu-x86",
+      "name": "Ubuntu Desktop x86-64",
+      "version": "26.04 LTS",
+      "family": "linux",
+      "arch": [
+        "x86_64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 6144,
+      "disk_gb": 40,
+      "cpus": 4,
+      "accelerator": "auto",
       "url": "https://ubuntu.com/download/desktop",
-      "download_url": "https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso",
-      "filename": "ubuntu-24.04.3-desktop-amd64.iso",
-      "notes": "Direct x86_64 desktop ISO. Verify current checksum against Ubuntu's published checksums."
+      "download_url": "https://releases.ubuntu.com/26.04/ubuntu-26.04-desktop-amd64.iso",
+      "filename": "ubuntu-26.04-desktop-amd64.iso",
+      "recommended": true,
+      "installable": true,
+      "notes": "Desktop ISO for Intel/AMD 64-bit hosts."
+    },
+    {
+      "id": "fedora-x86",
+      "name": "Fedora Workstation x86-64",
+      "version": "45",
+      "family": "linux",
+      "arch": [
+        "x86_64"
+      ],
+      "firmware": "uefi",
+      "ram_mb": 6144,
+      "disk_gb": 40,
+      "cpus": 4,
+      "accelerator": "auto",
+      "url": "https://fedoraproject.org/workstation/download/",
+      "download_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-45-1.4-x86_64.iso",
+      "filename": "Fedora-Workstation-45-1.4-x86_64.iso",
+      "recommended": true,
+      "installable": true,
+      "notes": "Fedora Workstation live ISO for Intel/AMD 64-bit systems."
     },
     {
       "id": "windows11",
-      "name": "Windows 11",
+      "name": "Windows 11 x86-64",
       "version": "11",
       "family": "windows",
       "arch": [
@@ -34,46 +155,14 @@
       "accelerator": "auto",
       "url": "https://www.microsoft.com/software-download/windows11",
       "download_url": null,
-      "notes": "Download the ISO from Microsoft; URL is dynamic. Requires OVMF, swtpm, and appropriate VirtIO drivers."
-    },
-    {
-      "id": "windows10",
-      "name": "Windows 10",
-      "version": "10",
-      "family": "windows",
-      "arch": [
-        "x86_64"
-      ],
-      "firmware": "uefi",
-      "ram_mb": 4096,
-      "disk_gb": 64,
-      "cpus": 4,
-      "accelerator": "auto",
-      "url": "https://www.microsoft.com/software-download/windows10",
-      "download_url": null,
-      "notes": "Microsoft distribution URL is dynamic. Support lifecycle has ended for standard editions."
-    },
-    {
-      "id": "fedora",
-      "name": "Fedora Workstation",
-      "version": "latest",
-      "family": "linux",
-      "arch": [
-        "x86_64",
-        "aarch64"
-      ],
-      "firmware": "uefi",
-      "ram_mb": 4096,
-      "disk_gb": 40,
-      "cpus": 4,
-      "accelerator": "auto",
-      "url": "https://fedoraproject.org/workstation/download",
-      "download_url": null,
-      "notes": "Select the current official ISO and import it."
+      "filename": null,
+      "recommended": false,
+      "installable": true,
+      "notes": "Microsoft's ISO link is generated through its official download workflow. Windows 11 still needs Secure Boot and persistent TPM support in AVM."
     },
     {
       "id": "chromeos-flex",
-      "name": "ChromeOS Flex",
+      "name": "ChromeOS Flex x86-64 recovery",
       "version": "recovery",
       "family": "chromeos",
       "arch": [
@@ -86,7 +175,10 @@
       "accelerator": "auto",
       "url": "https://support.google.com/chromeosflex/answer/11552529",
       "download_url": null,
-      "notes": "Use Google's Chromebook Recovery Utility to create/download recovery media. Not an officially supported QEMU guest; compatibility is experimental."
+      "filename": null,
+      "recommended": false,
+      "installable": false,
+      "notes": "ChromeOS Flex is not a supported QEMU guest. Create official recovery media using Google's Chromebook Recovery Utility instead."
     }
   ],
   "custom": {
