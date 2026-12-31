@@ -219,8 +219,25 @@ def start_vm(ident:str):
     log=open(VMS/f"{ident}.log","ab")
     try: proc=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,cwd=str(DATA),start_new_session=(os.name!="nt"),creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name=="nt" else 0))
     except Exception as e: log.close(); raise HTTPException(500,f"Could not launch QEMU: {e}")
+    time.sleep(0.8)
+    if proc.poll() is not None:
+        log.close()
+        detail=(VMS/f"{ident}.log").read_text(errors="replace")[-6000:]
+        raise HTTPException(500,"QEMU exited immediately. " + (detail or f"QEMU exit code: {proc.returncode}"))
+    log.close()
     vm.update(status="running",process_id=proc.pid,wsport=wsport,command=cmd); p.write_text(json.dumps(vm,indent=2))
     return {"status":"running","pid":proc.pid,"websocket_port":wsport}
+
+@app.get("/api/vms/{ident}/logs")
+def get_vm_logs(ident: str):
+    vm, _ = load_vm(ident)
+    log_path = VMS / f"{ident}.log"
+    log_text = log_path.read_text(errors="replace") if log_path.exists() else ""
+    pid = vm.get("process_id")
+    running = bool(pid and psutil.pid_exists(pid))
+    return {"id": ident, "name": vm.get("name"), "status": "running" if running else "stopped",
+            "process_id": pid, "log": log_text[-16000:] or "No QEMU log output has been recorded yet."}
+
 
 @app.post("/api/vms/{ident}/stop")
 def stop_vm(ident:str):
