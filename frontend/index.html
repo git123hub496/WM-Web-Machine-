@@ -18,7 +18,7 @@ async function downloadOS(id){
   if(d.manual){alert(d.message+'\\n\\nOpening: '+d.url);window.open(d.url,'_blank','noopener');return}
   const notice=document.createElement('p');notice.className='muted';notice.textContent='Download queued…';document.querySelector('#catalog').after(notice);
   let done=false;
-  while(!done){await new Promise(r=>setTimeout(r,1200));const s=await api('/api/downloads/'+d.job_id);notice.textContent='Download: '+s.status+(s.progress==null?'':' · '+s.progress+'%');if(s.status==='complete'){document.querySelector('#image').value=s.path;notice.textContent='Download complete. Image is ready to use.';done=true}else if(s.status==='error'){notice.textContent='Download failed: '+s.error;done=true}}
+  while(!done){await new Promise(r=>setTimeout(r,1200));const s=await api('/api/downloads/'+d.job_id);notice.textContent='Download: '+s.status+(s.progress==null?'':' · '+s.progress+'%');if(s.status==='complete'){uploadedImagePath=s.path;document.querySelector('#imageStatus').textContent='Ready: '+s.path.split('/').pop();notice.textContent='Download complete. Image is ready to use.';done=true}else if(s.status==='error'){notice.textContent='Download failed: '+s.error;done=true}}
  }catch(e){alert(e.message)}
 }
 async function action(id,a){try{await api('/api/vms/'+id+'/'+a,{method:'POST'});await refresh()}catch(e){alert(e.message)}}
