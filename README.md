@@ -45,6 +45,12 @@ npm run dist
 
 Packages are written to `release/`. GitHub Actions also builds Windows, macOS, and Linux packages. Push a version tag such as `v0.1.0` to publish the release assets.
 
+## Architecture-matched OS downloads
+
+AVM reads its OS catalog from this repository's GitHub-hosted `backend/catalog.json` (and uses the bundled copy when offline). It detects the host CPU architecture and only lists matching guest images, so ARM64 hosts are offered ARM64 images rather than x86-64 downloads.
+
+Large operating-system images are downloaded directly from their official publishers, not copied into this GitHub repository. This avoids stale mirrors, licensing issues, and GitHub's release-asset size limits. AVM currently offers ARM64 Ubuntu Server, Fedora Workstation, and Debian installers. ChromeOS recovery media is Chromebook-model-specific and is not a generic VM ISO. Apple Silicon macOS uses Apple restore images and is not currently supported by AVM's QEMU guest installer.
+
 ## VM engine requirements
 
 The AVM application shell is cross-platform, but running real guest operating systems requires a compatible QEMU installation and `qemu-img` on the host. Linux hardware acceleration needs accessible `/dev/kvm`; Windows and macOS require compatible QEMU accelerator support. AVM does not silently install hypervisors, alter BIOS/UEFI settings, or bypass platform restrictions.
