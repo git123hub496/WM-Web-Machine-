@@ -112,35 +112,61 @@ def load_vm(ident):
     return json.loads(p.read_text()),p
 
 def qemu_command(vm, info):
-    profile=vm["profile"]; image=Path(vm["image_path"]) if vm.get("image_path") else None
-    if not image: raise HTTPException(409,"Choose an installation ISO/image before starting this VM.")
-    if not image.is_file(): raise HTTPException(400,"Guest image not found.")
-    qemu=info["qemu_path"]
-    if not qemu: raise HTTPException(409,"QEMU is not installed. Run the host setup script.")
-    arch=info["architecture"]
-    if arch not in profile["arch"]: raise HTTPException(409,f'{profile["name"]} has no {arch} guest profile.')
-    if profile["family"]=="chromeos": raise HTTPException(409,"ChromeOS recovery media is device-specific and is not a supported generic QEMU guest.")
-    if profile["family"]=="macos": raise HTTPException(409,"Apple Silicon macOS uses Apple restore images and virtualization APIs; this QEMU guest path does not support it.")
-    if vm["os_id"]=="windows11": raise HTTPException(409,"Windows 11 is not install-ready yet: this build does not provision Secure Boot firmware variables and a persistent TPM 2.0 device.")
-    accel=info["accelerator"]
-    cpu="host" if accel in ("kvm","hvf") else "max"
-    machine="q35" if arch=="x86_64" else "virt"
-    display=int(vm["id"][:4],16)%800
-    wsport=5700+display
-    cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"]),"-m",str(vm["memory_mb"]),"-display","none","-monitor","none","-serial","none","-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-boot","order=d","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
-    # Attach installation media explicitly. On ARM virt, the generic -cdrom
-    # alias can land on an unavailable IDE bus and leave UEFI at its shell.
+    profile = vm["profile"]
+    image = Path(vm["image_path"]) if vm.get("image_path") else None
+    if not image:
+        raise HTTPException(409, "Choose an installation ISO/image before starting this VM.")
+    if not image.is_file():
+        raise HTTPException(400, "Guest image not found.")
+    qemu = info["qemu_path"]
+    if not qemu:
+        raise HTTPException(409, "QEMU is not installed. Run the host setup script.")
+    arch = info["architecture"]
+    if arch not in profile["arch"]:
+        raise HTTPException(409, f'{profile["name"]} has no {arch} guest profile.')
+    if profile["family"] == "chromeos":
+        raise HTTPException(409, "ChromeOS recovery media is device-specific and is not a supported generic QEMU guest.")
+    if profile["family"] == "macos":
+        raise HTTPException(409, "Apple Silicon macOS uses Apple restore images and virtualization APIs; this QEMU guest path does not support it.")
+    accel = info["accelerator"]
+    cpu = "host" if accel in ("kvm", "hvf") else "max"
+    machine = "q35" if arch == "x86_64" else "virt"
+    display = int(vm["id"][:4], 16) % 800
+    wsport = 5700 + display
+    cmd = [qemu, "-name", vm["name"], "-machine", f"{machine},accel={accel}",
+           "-cpu", cpu, "-smp", str(vm["cpus"]), "-m", str(vm["memory_mb"]),
+           "-display", "none", "-monitor", "none", "-serial", "none",
+           "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0",
+           "-boot", "menu=on", "-vnc", f"127.0.0.1:{display},websocket={wsport}"]
+    is_windows = profile["family"] == "windows"
     if arch == "aarch64":
-        cmd += ["-device","virtio-scsi-pci,id=scsi0","-drive",f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}","-device","scsi-cd,drive=installmedia,bus=scsi0.0"]
+        if is_windows:
+            cmd += ["-device", "qemu-xhci,id=usb",
+                    "-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
+                    "-device", "usb-storage,drive=installmedia,bus=usb.0,bootindex=1"]
+        else:
+            cmd += ["-device", "virtio-scsi-pci,id=scsi0",
+                    "-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
+                    "-device", "scsi-cd,drive=installmedia,bus=scsi0.0,bootindex=1"]
     else:
-        cmd += ["-cdrom",str(image)]
-    # ARM guests require UEFI firmware for the QEMU virt machine.
+        cmd += ["-cdrom", str(image)]
     if arch == "aarch64":
-        firmware_pairs = [
-            (Path("/usr/share/AAVMF/AAVMF_CODE.fd"), Path("/usr/share/AAVMF/AAVMF_VARS.fd")),
-            (Path("/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"), None),
-        ]
-        firmware = next(((code, vars_template) for code, vars_template in firmware_pairs if code.is_file() and (vars_template is None or vars_template.is_file())), None)
+        firmware_dir = Path("/usr/share/AAVMF")
+        if is_windows:
+            firmware_pairs = [
+                (firmware_dir / "AAVMF_CODE.ms.fd", firmware_dir / "AAVMF_VARS.ms.fd"),
+                (firmware_dir / "AAVMF_CODE.secboot.fd", firmware_dir / "AAVMF_VARS.ms.fd"),
+                (firmware_dir / "AAVMF_CODE.no-secboot.fd", firmware_dir / "AAVMF_VARS.fd"),
+                (Path("/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"), None),
+            ]
+        else:
+            firmware_pairs = [
+                (firmware_dir / "AAVMF_CODE.no-secboot.fd", firmware_dir / "AAVMF_VARS.fd"),
+                (firmware_dir / "AAVMF_CODE.fd", firmware_dir / "AAVMF_VARS.fd"),
+                (Path("/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"), None),
+            ]
+        firmware = next(((code, vars_template) for code, vars_template in firmware_pairs
+                         if code.is_file() and (vars_template is None or vars_template.is_file())), None)
         if firmware is None:
             raise HTTPException(409, "ARM UEFI firmware is missing. Install it with: sudo apt-get update && sudo apt-get install -y qemu-efi-aarch64")
         code, vars_template = firmware
@@ -152,13 +178,16 @@ def qemu_command(vm, info):
             cmd += ["-drive", f"if=pflash,format=raw,file={vars_path}"]
         else:
             cmd += ["-bios", str(code)]
-    if profile["family"]=="windows":
-        cmd += ["-device","ich9-ahci,id=sata","-drive",f"file={vm['disk_path']},if=none,id=osdisk,format=qcow2","-device","ide-hd,drive=osdisk,bus=sata.0","-device","qemu-xhci"]
-        if shutil.which("swtpm"):
-            # TPM requires a separately managed swtpm process and persistent state; do not pretend this flag alone configures it.
-            pass
-    else: cmd += ["-drive",f"file={vm['disk_path']},if=virtio,format=qcow2"]
-    return cmd,wsport
+    if arch == "aarch64" and is_windows:
+        cmd += ["-drive", f"if=none,id=osdisk,file={vm['disk_path']},format=qcow2",
+                "-device", f"nvme,drive=osdisk,serial=AVM{vm['id']},bootindex=2"]
+    elif is_windows:
+        cmd += ["-device", "ich9-ahci,id=sata",
+                "-drive", f"file={vm['disk_path']},if=none,id=osdisk,format=qcow2",
+                "-device", "ide-hd,drive=osdisk,bus=sata.0", "-device", "qemu-xhci"]
+    else:
+        cmd += ["-drive", f"file={vm['disk_path']},if=virtio,format=qcow2"]
+    return cmd, wsport
 
 @app.get("/",response_class=HTMLResponse)
 def home(): return (ROOT/"frontend"/"index.html").read_text()
@@ -223,10 +252,12 @@ def create_vm(req:CreateVM):
     if profile and profile.get("installable") is False: raise HTTPException(409,profile.get("notes","This image is not supported as a virtual machine."))
     if req.os_id=="custom": profile={"id":"custom","name":"Custom image","family":"linux","arch":["x86_64","aarch64"],"firmware":"uefi","ram_mb":4096,"cpus":2,"disk_gb":40}
     image_path=None
+    image=None
     if req.image_path:
         image=Path(req.image_path).expanduser().resolve()
         if not image.is_file(): raise HTTPException(400,"Image path does not exist")
         image_path=str(image)
+    profile=profile_for_image(req.os_id, profile, image)
     ident=uuid.uuid4().hex[:8]; name=safe_name(req.name)
     vm={"id":ident,"name":name,"os_id":req.os_id,"profile":profile,"image_path":image_path,"memory_mb":req.memory_mb or profile["ram_mb"],"cpus":req.cpus or profile["cpus"],"disk_gb":req.disk_gb or profile["disk_gb"],"disk_path":str(DISKS/f"{ident}.qcow2"),"status":"stopped","process_id":None,"wsport":None}
     (VMS/f"{ident}.json").write_text(json.dumps(vm,indent=2))
