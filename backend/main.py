@@ -105,7 +105,13 @@ def qemu_command(vm, info):
     machine="q35" if arch=="x86_64" else "virt"
     display=int(vm["id"][:4],16)%800
     wsport=5700+display
-    cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"]),"-m",str(vm["memory_mb"]),"-display","none","-monitor","none","-serial","none","-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-cdrom",str(image),"-boot","order=d","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
+    cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"]),"-m",str(vm["memory_mb"]),"-display","none","-monitor","none","-serial","none","-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-boot","order=d","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
+    # Attach installation media explicitly. On ARM virt, the generic -cdrom
+    # alias can land on an unavailable IDE bus and leave UEFI at its shell.
+    if arch == "aarch64":
+        cmd += ["-device","virtio-scsi-pci,id=scsi0","-drive",f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}","-device","scsi-cd,drive=installmedia,bus=scsi0.0"]
+    else:
+        cmd += ["-cdrom",str(image)]
     # ARM guests require UEFI firmware for the QEMU virt machine.
     if arch == "aarch64":
         firmware_pairs = [
