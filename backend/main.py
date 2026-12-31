@@ -106,6 +106,24 @@ def qemu_command(vm, info):
     display=int(vm["id"][:4],16)%800
     wsport=5700+display
     cmd=[qemu,"-name",vm["name"],"-machine",f"{machine},accel={accel}","-cpu",cpu,"-smp",str(vm["cpus"]),"-m",str(vm["memory_mb"]),"-display","none","-monitor","none","-serial","none","-netdev","user,id=net0","-device","virtio-net-pci,netdev=net0","-cdrom",str(image),"-boot","order=d","-vnc",f"127.0.0.1:{display},websocket={wsport}"]
+    # ARM guests require UEFI firmware for the QEMU virt machine.
+    if arch == "aarch64":
+        firmware_pairs = [
+            (Path("/usr/share/AAVMF/AAVMF_CODE.fd"), Path("/usr/share/AAVMF/AAVMF_VARS.fd")),
+            (Path("/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"), None),
+        ]
+        firmware = next(((code, vars_template) for code, vars_template in firmware_pairs if code.is_file() and (vars_template is None or vars_template.is_file())), None)
+        if firmware is None:
+            raise HTTPException(409, "ARM UEFI firmware is missing. Install it with: sudo apt-get update && sudo apt-get install -y qemu-efi-aarch64")
+        code, vars_template = firmware
+        cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={code}"]
+        if vars_template is not None:
+            vars_path = DISKS / f"{vm['id']}_AAVMF_VARS.fd"
+            if not vars_path.exists():
+                shutil.copy2(vars_template, vars_path)
+            cmd += ["-drive", f"if=pflash,format=raw,file={vars_path}"]
+        else:
+            cmd += ["-bios", str(code)]
     if profile["family"]=="windows":
         cmd += ["-device","ich9-ahci,id=sata","-drive",f"file={vm['disk_path']},if=none,id=osdisk,format=qcow2","-device","ide-hd,drive=osdisk,bus=sata.0","-device","qemu-xhci"]
         if shutil.which("swtpm"):
