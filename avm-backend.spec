@@ -1,6 +1,13 @@
-# PyInstaller spec: bundle FastAPI backend and static frontend into one executable.
+# PyInstaller spec: bundle the FastAPI backend and static frontend into one executable.
 from PyInstaller.utils.hooks import collect_submodules
-hidden = collect_submodules("uvicorn") + collect_submodules("fastapi") + collect_submodules("psutil")
+hidden = (
+    collect_submodules("uvicorn")
+    + collect_submodules("fastapi")
+    + collect_submodules("starlette")
+    + collect_submodules("psutil")
+    + collect_submodules("pydantic")
+    + collect_submodules("backend")
+)
 a = Analysis(
     ["avm_backend_entry.py"],
     pathex=["."],
