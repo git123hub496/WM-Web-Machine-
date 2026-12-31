@@ -216,7 +216,7 @@ def start_vm(ident:str):
     if not maker: raise HTTPException(409,"qemu-img is required; install the QEMU utilities package.")
     if not Path(vm["disk_path"]).exists():
         subprocess.run([maker,"create","-f","qcow2",vm["disk_path"],f'{vm["disk_gb"]}G'],check=True,capture_output=True)
-    log=open(VMS/f"{ident}.log","ab")
+    log=open(VMS/f"{ident}.log","wb")
     try: proc=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,cwd=str(DATA),start_new_session=(os.name!="nt"),creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name=="nt" else 0))
     except Exception as e: log.close(); raise HTTPException(500,f"Could not launch QEMU: {e}")
     time.sleep(0.8)
