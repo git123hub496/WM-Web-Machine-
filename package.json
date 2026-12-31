@@ -1,0 +1,27 @@
+{
+  "name": "avm-adrians-virtual-machines",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AVM — Adrian's Virtual Machines",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "electron .",
+    "build:backend": "pyinstaller --clean --noconfirm avm-backend.spec",
+    "dist": "npm run build:backend && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.adrian.avm",
+    "productName": "AVM",
+    "asar": true,
+    "files": ["desktop/**/*", "package.json"],
+    "extraResources": [{"from": "dist-backend", "to": "backend"}],
+    "directories": {"output": "release"},
+    "mac": {"target": ["dmg"]},
+    "win": {"target": ["nsis"]},
+    "linux": {"target": ["AppImage", "deb"]}
+  }
+}
