@@ -171,6 +171,33 @@ def create_vm(req:CreateVM):
     (VMS/f"{ident}.json").write_text(json.dumps(vm,indent=2))
     return {"vm":vm}
 
+@app.delete("/api/vms/{ident}")
+def delete_vm(ident: str):
+    vm, metadata_path = load_vm(ident)
+    # Stop the guest before removing its files.
+    pid = vm.get("process_id")
+    if pid and psutil.pid_exists(pid):
+        try:
+            proc = psutil.Process(pid)
+            proc.terminate()
+            try:
+                proc.wait(timeout=8)
+            except psutil.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=3)
+        except psutil.NoSuchProcess:
+            pass
+        except psutil.Error as exc:
+            raise HTTPException(500, f"Could not stop VM before deletion: {exc}")
+    # Keep imported ISO/image files; they may be shared by other VMs.
+    disk_path = Path(vm.get("disk_path", "")).resolve() if vm.get("disk_path") else None
+    if disk_path and disk_path.parent == DISKS.resolve():
+        disk_path.unlink(missing_ok=True)
+    (VMS / f"{ident}.log").unlink(missing_ok=True)
+    metadata_path.unlink(missing_ok=True)
+    return {"status": "deleted", "id": ident}
+
+
 @app.get("/api/vms")
 def list_vms():
     result=[]
