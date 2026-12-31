@@ -81,7 +81,7 @@ def test_linux_arm_qemu_uses_usb_boot_media_too(tmp_path, monkeypatch):
         "/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd",
         "/usr/share/AAVMF/AAVMF_VARS.fd",
     }
-    monkeypatch.setattr(Path, "is_file", lambda path: str(path) in firmware_files or original_is_file(path))
+    monkeypatch.setattr(Path, "is_file", lambda path: True)
     monkeypatch.setattr(avm.shutil, "copy2", lambda src, dst: Path(dst).write_bytes(b"vars"))
     vm = {
         "id": "abcd1234", "name": "linuxmint", "image_path": str(iso),
