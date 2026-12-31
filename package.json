@@ -47,9 +47,11 @@
       ],
       "maintainer": "Adrian Rarey",
       "category": "Utility",
-      "desktopName": "AVM",
       "synopsis": "Adrian's Virtual Machines",
-      "description": "Desktop virtual machine manager"
+      "description": "Desktop virtual machine manager",
+      "syncDesktopName": true
     }
-  }
+  },
+  "author": "Adrian Rarey",
+  "desktopName": "com.adrian.avm"
 }
