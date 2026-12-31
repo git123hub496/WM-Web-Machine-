@@ -1,6 +1,6 @@
 {
   "name": "avm-adrians-virtual-machines",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "AVM — Adrian's Virtual Machines",
   "main": "desktop/main.cjs",
