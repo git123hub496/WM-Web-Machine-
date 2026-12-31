@@ -189,7 +189,7 @@ def qemu_command(vm, info):
     wsport = 5700 + display
     cmd = [qemu, "-name", vm["name"], "-machine", f"{machine},accel={accel}",
            "-cpu", cpu, "-smp", str(vm["cpus"]), "-m", str(vm["memory_mb"]),
-           "-display", "none", "-monitor", "none", "-serial", "none",
+           "-display", "none", "-monitor", "none", "-serial", "none", "-parallel", "none",
            "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0",
            "-boot", "menu=on", "-vnc", f"127.0.0.1:{display},websocket={wsport}"]
     is_windows = profile["family"] == "windows"
