@@ -130,7 +130,7 @@ def test_iso_boot_arch_detects_arm_and_x86_efi_loaders(tmp_path):
         pvd = memoryview(image)[16 * 2048:17 * 2048]
         pvd[1:6] = b"CD001"
         pvd[6] = 1
-        root = iso_record(b"\\0", 20, 2048, 2)
+        root = iso_record(b"\0", 20, 2048, 2)
         pvd[156:190] = root
         image[20 * 2048:21 * 2048] = iso_directory(iso_record(b"EFI", 21, 2048, 2))
         image[21 * 2048:22 * 2048] = iso_directory(iso_record(b"BOOT", 22, 2048, 2))
