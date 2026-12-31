@@ -194,6 +194,10 @@ def manifest(ident:str):
 def download_os(os_id:str):
     profile=next((x for x in CATALOG["items"] if x["id"]==os_id),None)
     if not profile: raise HTTPException(404,"Unknown OS")
+    if host_info()["architecture"] not in profile.get("arch", []):
+        raise HTTPException(409,"This download does not match the host CPU architecture.")
+    if profile.get("installable") is False:
+        return {"manual": True, "url": profile.get("url"), "message": profile.get("notes", "This is not a supported virtual-machine installer.")}
     url=profile.get("download_url")
     if not url: return {"manual":True,"url":profile["url"],"message":profile.get("notes") or "This vendor requires its official download workflow. Download the image and select its local path when creating the VM."}
     job=uuid.uuid4().hex[:10]; dest=IMAGES/profile["filename"]
