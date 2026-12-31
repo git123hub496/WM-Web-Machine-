@@ -20,6 +20,9 @@ CATALOG_LAST_FETCH = 0
 LOCK = threading.Lock()
 app = FastAPI(title="WM Web Machine", version="0.2.0")
 app.mount("/static", StaticFiles(directory=ROOT/"frontend"), name="static")
+NOVNC = ROOT / "node_modules" / "@novnc" / "novnc"
+if NOVNC.is_dir():
+    app.mount("/novnc", StaticFiles(directory=NOVNC), name="novnc")
 app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:8765","http://localhost:8765"], allow_methods=["*"], allow_headers=["*"])
 
 def host_info():
