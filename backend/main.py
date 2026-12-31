@@ -15,6 +15,8 @@ IMAGES, DISKS, VMS = DATA/"images", DATA/"disks", DATA/"vms"
 for folder in (IMAGES, DISKS, VMS): folder.mkdir(parents=True, exist_ok=True)
 CATALOG = json.loads((ROOT/"backend"/"catalog.json").read_text())
 DOWNLOADS = {}
+CATALOG_URL = "https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/backend/catalog.json"
+CATALOG_LAST_FETCH = 0
 LOCK = threading.Lock()
 app = FastAPI(title="WM Web Machine", version="0.2.0")
 app.mount("/static", StaticFiles(directory=ROOT/"frontend"), name="static")
@@ -80,7 +82,8 @@ def qemu_command(vm, info):
     if not qemu: raise HTTPException(409,"QEMU is not installed. Run the host setup script.")
     arch=info["architecture"]
     if arch not in profile["arch"]: raise HTTPException(409,f'{profile["name"]} has no {arch} guest profile.')
-    if profile["family"]=="chromeos": raise HTTPException(409,"ChromeOS Flex is not a supported QEMU guest. Booting its recovery image is experimental and is disabled rather than advertised as working.")
+    if profile["family"]=="chromeos": raise HTTPException(409,"ChromeOS recovery media is device-specific and is not a supported generic QEMU guest.")
+    if profile["family"]=="macos": raise HTTPException(409,"Apple Silicon macOS uses Apple restore images and virtualization APIs; this QEMU guest path does not support it.")
     if vm["os_id"]=="windows11": raise HTTPException(409,"Windows 11 is not install-ready yet: this build does not provision Secure Boot firmware variables and a persistent TPM 2.0 device.")
     accel=info["accelerator"]
     cpu="host" if accel in ("kvm","hvf") else "max"
@@ -101,12 +104,29 @@ def home(): return (ROOT/"frontend"/"index.html").read_text()
 @app.get("/api/host")
 def get_host(): return host_info()
 @app.get("/api/catalog")
-def get_catalog(): return CATALOG
+def get_catalog():
+    global CATALOG, CATALOG_LAST_FETCH
+    # GitHub is the live catalog source; bundled JSON remains an offline fallback.
+    if time.time() - CATALOG_LAST_FETCH > 300:
+        try:
+            req = urllib.request.Request(CATALOG_URL, headers={"User-Agent": "AVM-OS-Catalog/1.0"})
+            with urllib.request.urlopen(req, timeout=4) as response:
+                remote = json.loads(response.read().decode("utf-8"))
+            if isinstance(remote.get("items"), list):
+                CATALOG = remote
+                CATALOG_LAST_FETCH = time.time()
+        except Exception:
+            CATALOG_LAST_FETCH = time.time()
+    arch = host_info()["architecture"]
+    matching = [item for item in CATALOG["items"] if arch in item.get("arch", [])]
+    matching.sort(key=lambda item: (not item.get("recommended", False), item.get("name", "")))
+    return {"items": matching, "host_architecture": arch, "catalog_source": "GitHub (with bundled offline fallback)"}
 
 @app.post("/api/vms")
 def create_vm(req:CreateVM):
     profile=next((x for x in CATALOG["items"] if x["id"]==req.os_id),None)
-    if not profile and req.os_id!="custom": raise HTTPException(404,"Unknown OS profile")
+    if not profile and req.os_id!="custom": raise HTTPException(404,"This OS is not available for the host architecture.")
+    if profile and profile.get("installable") is False: raise HTTPException(409,profile.get("notes","This image is not supported as a virtual machine."))
     if req.os_id=="custom": profile={"id":"custom","name":"Custom image","family":"linux","arch":["x86_64","aarch64"],"firmware":"uefi","ram_mb":4096,"cpus":2,"disk_gb":40}
     image_path=None
     if req.image_path:
@@ -175,7 +195,7 @@ def download_os(os_id:str):
     profile=next((x for x in CATALOG["items"] if x["id"]==os_id),None)
     if not profile: raise HTTPException(404,"Unknown OS")
     url=profile.get("download_url")
-    if not url: return {"manual":True,"url":profile["url"],"message":"This vendor requires its official download workflow. Download the image and select its local path when creating the VM."}
+    if not url: return {"manual":True,"url":profile["url"],"message":profile.get("notes") or "This vendor requires its official download workflow. Download the image and select its local path when creating the VM."}
     job=uuid.uuid4().hex[:10]; dest=IMAGES/profile["filename"]
     with LOCK: DOWNLOADS[job]={"id":job,"status":"queued","progress":0,"path":str(dest),"error":None}
     def worker():
