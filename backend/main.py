@@ -147,16 +147,15 @@ def qemu_command(vm, info):
            "-boot", "menu=on", "-vnc", f"127.0.0.1:{display},websocket={wsport}"]
     is_windows = profile["family"] == "windows"
     if arch == "aarch64":
-        if is_windows:
-            cmd += ["-device", "qemu-xhci,id=usb",
-                    "-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
-                    "-device", "usb-storage,drive=installmedia,bus=usb.0,bootindex=1"]
-        else:
-            cmd += ["-device", "virtio-scsi-pci,id=scsi0",
-                    "-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
-                    "-device", "scsi-cd,drive=installmedia,bus=scsi0.0,bootindex=1"]
+        # Use the broadly supported USB mass-storage path for every ARM ISO.
+        # A generic SCSI optical device is not consistently enumerated by
+        # AAVMF across distributions and can leave the guest in the UEFI shell.
+        cmd += ["-device", "qemu-xhci,id=usb",
+                "-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
+                "-device", "usb-storage,drive=installmedia,bus=usb.0,bootindex=1"]
     else:
-        cmd += ["-cdrom", str(image)]
+        cmd += ["-drive", f"if=none,id=installmedia,media=cdrom,readonly=on,file={image}",
+                "-device", "ide-cd,drive=installmedia,bootindex=1"]
     if arch == "aarch64":
         firmware_dir = Path("/usr/share/AAVMF")
         if is_windows:
