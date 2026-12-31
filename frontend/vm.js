@@ -17,7 +17,7 @@
       status.textContent='Loading VNC display client…';
       let RFB;
       try { ({default:RFB}=await import('/novnc/core/rfb.js')); }
-      catch(e){throw new Error('Could not load AVM's locally installed noVNC files. Run npm install in the AVM folder and restart AVM. '+(e?.message||e));}
+      catch(e){throw new Error("Could not load AVM's noVNC browser files. Install them with: sudo apt-get update && sudo apt-get install -y novnc, then restart AVM. "+(e?.message||e));}
       const url='ws://'+location.hostname+':'+current.wsport;
       status.textContent='Connecting to VM display at '+url+'…';
       rfb=new RFB(screen,url);
