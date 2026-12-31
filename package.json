@@ -2,15 +2,13 @@
   "name": "avm-adrians-virtual-machines",
   "version": "1.0.0",
   "private": true,
-  "description": "AVM — Adrian's Virtual Machines (local web application)",
+  "description": "AVM — Adrian's Virtual Machines (local browser application)",
   "scripts": {
     "start": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8765",
-    "dev": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8765"
+    "dev": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8765",
+    "check": "node --check frontend/vm.js"
   },
   "engines": {
-    "node": ">=18 (not required to run AVM)"
-  },
-  "dependencies": {
-    "@novnc/novnc": "1.5.0"
+    "node": ">=18"
   }
 }
