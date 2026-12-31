@@ -54,6 +54,7 @@ python3 -m venv "$SOURCE_DIR/.build-venv" || fail "Could not create Python build
 "$SOURCE_DIR/.build-venv/bin/python" -m pip install --upgrade pip
 "$SOURCE_DIR/.build-venv/bin/python" -m pip install -r "$SOURCE_DIR/requirements.txt" pyinstaller
 cd "$SOURCE_DIR"
+source "$SOURCE_DIR/.build-venv/bin/activate"
 npm install
 npm run dist || fail "AVM desktop build failed. Scroll up for the first build error."
 
