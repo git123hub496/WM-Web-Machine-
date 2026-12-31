@@ -118,7 +118,7 @@ def iso_record(name: bytes, extent: int, size: int, flags: int = 0) -> bytes:
 
 def iso_directory(*records: bytes) -> bytes:
     data = b"".join(records)
-    return data.ljust(2048, b"\\0")
+    return data.ljust(2048, b"\0")
 
 
 def test_iso_boot_arch_detects_arm_and_x86_efi_loaders(tmp_path):
