@@ -5,7 +5,7 @@ from typing import Optional
 import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -144,7 +144,16 @@ async def upload_image(filename: str, request: Request):
     except Exception:
         dest.unlink(missing_ok=True)
         raise
-    return {"path": str(dest), "filename": clean, "size": total}
+    return {"path": str(dest), "filename": clean, "size": total, "url": f"/api/images/{dest.name}"}
+
+@app.get("/api/images/{filename}")
+def view_image(filename: str):
+    # Serve only files stored in AVM's managed image directory.
+    clean = Path(filename).name
+    target = (IMAGES / clean).resolve()
+    if target.parent != IMAGES.resolve() or not target.is_file():
+        raise HTTPException(404, "Image not found.")
+    return FileResponse(target, filename=clean)
 
 @app.post("/api/vms")
 def create_vm(req:CreateVM):
@@ -248,4 +257,6 @@ def download_os(os_id:str):
 def download_status(job:str):
     with LOCK:
         if job not in DOWNLOADS: raise HTTPException(404,"Download job not found")
-        return DOWNLOADS[job]
+        result = dict(DOWNLOADS[job])
+        if result.get("status") == "complete": result["url"] = f"/api/images/{Path(result['path']).name}"
+        return result
