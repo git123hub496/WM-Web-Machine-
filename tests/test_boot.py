@@ -95,3 +95,9 @@ def test_linux_arm_qemu_uses_usb_boot_media_too(tmp_path, monkeypatch):
     assert "qemu-xhci,id=usb" in cmd
     assert any(item.startswith("usb-storage,drive=installmedia") for item in cmd)
     assert "-cdrom" not in cmd
+
+def test_novnc_uses_local_scaling_not_remote_resize():
+    viewer = (avm.ROOT / "frontend" / "vm.js").read_text()
+    assert "rfb.scaleViewport=true" in viewer
+    assert "rfb.resizeSession=false" in viewer
+    assert "rfb.resizeSession=true" not in viewer
