@@ -1,71 +1,65 @@
-# WM Web Machine
+# AVM — Adrian's Virtual Machines
 
-WM Web Machine is a browser-based control panel for virtual machines. Run the launcher from a terminal; it downloads/updates this repository, starts the local web server, and opens the dashboard in your normal browser. You do **not** install a separate desktop application.
+AVM is a standalone desktop virtual-machine manager. It opens in its own application window (not a browser tab) and runs a private local VM service.
 
-## Quick start (Linux / Chromebook Linux / macOS)
+## Supported desktop targets
 
-Paste this entire command into the terminal:
+- Windows: NSIS installer (.exe)
+- macOS: DMG (.dmg)
+- Linux: AppImage and Debian package (.deb)
+- ChromeOS / Chromebooks: Linux desktop package in the ChromeOS Linux development environment, when the device supports Linux apps. VM acceleration and nested virtualization are device-dependent.
 
-```bash
-if [ -d WM-Web-Machine-/.git ]; then
-  cd WM-Web-Machine- && git pull --ff-only
-else
-  git clone https://github.com/git123hub496/WM-Web-Machine-.git && cd WM-Web-Machine-
-fi
-bash start.sh
-```
+## Install from a terminal
 
-The command clones the GitHub repository the first time. On later runs it pulls the newest changes before starting. The launcher creates a Python virtual environment for the app's dependencies, starts the web server, and opens:
+Installers are published as GitHub Releases after a version tag is built.
 
-**Debian / Chromebook Linux prerequisite:** if setup reports that `ensurepip` or `venv` is unavailable, install the matching package first. For Python 3.13, run:
+### Linux / Chromebook Linux
 
 ```bash
-sudo apt update && sudo apt install -y python3.13-venv
-rm -rf .venv
-bash start.sh
+curl -fsSL https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/install-linux.sh | bash
 ```
 
-If your terminal reports a different Python version, install `python3-venv` or the matching `python3.X-venv` package instead.
+### macOS
 
-`http://127.0.0.1:8765`
-
-Keep the terminal open while using the dashboard. Press **Ctrl+C** in that terminal to stop it.
-
-### Chromebook
-
-1. Open **Settings → About ChromeOS → Developers → Linux development environment** and turn it on if it is not already enabled.
-2. Open the **Terminal** app.
-3. Paste the Quick start command above.
-4. When the server starts, WM Web Machine opens in Chrome. If it does not open automatically, visit `http://127.0.0.1:8765`.
-
-This runs the dashboard as a website in Chrome; it does not install a Chrome app or require you to install a PWA.
-
-## What is needed to run actual virtual machines?
-
-Opening the dashboard only needs Python 3 and the small Python dependencies installed by `start.sh`. To boot a real guest OS, the host environment must also provide a compatible QEMU build and `qemu-img`; Linux hardware acceleration additionally needs accessible `/dev/kvm`. The launcher does not install QEMU or change BIOS/UEFI settings. On ChromeOS, QEMU/KVM availability inside the Linux environment depends on the device and ChromeOS configuration.
-
-The browser UI alone cannot run a full Windows, ChromeOS Flex, Ubuntu, or Fedora VM on GitHub Pages. Real VMs need a host with QEMU or a remote virtualization server. This repository's current VM backend runs QEMU on the same machine as the web server; it is not a cloud VM service.
-
-## Windows
-
-Use PowerShell or Command Prompt from a cloned repository:
-
-```bat
-git pull
-run-windows.bat
+```bash
+curl -fsSL https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/install-macos.sh | bash
 ```
 
-The Windows launcher creates a Python virtual environment, installs the Python requirements, starts the server, and opens the browser.
+### Windows PowerShell
 
-## Current limitations
+```powershell
+irm https://raw.githubusercontent.com/git123hub496/WM-Web-Machine-/main/install-windows.ps1 | iex
+```
 
-- Windows 11 Secure Boot and persistent TPM 2.0 provisioning are not complete; do not treat the Windows 11 profile as install-ready.
+The installer scripts download the matching AVM release package. If no release is published yet, the installer reports that rather than pretending the app was installed.
+
+## Build AVM from source
+
+Requirements: Node.js 22+, npm, Python 3.12+, and the platform build tools required by Electron Builder.
+
+```bash
+npm install
+python -m pip install -r requirements.txt pyinstaller
+npm run dist
+```
+
+Packages are written to `release/`. GitHub Actions also builds Windows, macOS, and Linux packages. Push a version tag such as `v0.1.0` to publish the release assets.
+
+## VM engine requirements
+
+The AVM application shell is cross-platform, but running real guest operating systems requires a compatible QEMU installation and `qemu-img` on the host. Linux hardware acceleration needs accessible `/dev/kvm`; Windows and macOS require compatible QEMU accelerator support. AVM does not silently install hypervisors, alter BIOS/UEFI settings, or bypass platform restrictions.
+
+On Chromebooks, Linux apps run inside a container/VM managed by ChromeOS. Some devices do not expose nested virtualization or KVM to that environment. AVM may open normally while hardware-accelerated guest VMs remain unavailable.
+
+## Current feature limitations
+
+- Windows 11 Secure Boot and persistent TPM 2.0 provisioning are not complete.
 - Windows 10 has not been validated.
 - ChromeOS Flex is not an officially supported QEMU guest and is blocked from launch.
 - Audio streaming, snapshots, USB passthrough, shared folders, bridge networking, and automatic nested-virtualization setup are not implemented.
-- The display path depends on a QEMU build compiled with VNC WebSocket support and has not been validated across all host platforms.
-- The Keyboard Lock API cannot override OS-reserved shortcuts. The escape combination is best-effort, not guaranteed.
+- The QEMU VNC WebSocket display path requires a QEMU build compiled with VNC WebSocket support.
+- Keyboard Lock cannot override OS-reserved shortcuts.
 
 ## Data and security
 
-VM metadata, disks, logs, and downloaded images are stored under `~/.wm-web-machine`. The API binds to loopback (`127.0.0.1`); do not expose it to your LAN or the public internet. Imported image paths are read by the local service, so only import images you trust.
+VM metadata, disks, logs, and downloaded images are stored under `~/.wm-web-machine`. The backend binds to loopback only. Do not expose it to the LAN or public internet. Only import guest images you trust.
