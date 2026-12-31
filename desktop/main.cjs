@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, shell } = require("electron");
+const { app, BrowserWindow, dialog, shell, ipcMain } = require("electron");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -9,6 +9,18 @@ const URL = `http://127.0.0.1:${PORT}`;
 let backend = null;
 let mainWindow = null;
 let backendLog = null;
+
+ipcMain.handle("avm:choose-iso", async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose an installation image", properties: ["openFile"],
+    filters: [
+      { name: "Virtual machine images", extensions: ["iso", "img", "qcow2", "raw", "vhd", "vhdx"] },
+      { name: "All files", extensions: ["*"] }
+    ]
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths[0];
+});
 
 function logFile() {
   return path.join(app.getPath("userData"), "avm-backend.log");
@@ -92,7 +104,7 @@ async function createWindow() {
     title: "AVM — Adrian's Virtual Machines",
     backgroundColor: "#0b1020",
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("http://127.0.0.1:8765/")) return { action: "allow" };
