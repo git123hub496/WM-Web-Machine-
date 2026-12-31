@@ -1,0 +1,70 @@
+from pathlib import Path
+
+import backend.main as avm
+
+
+def make_windows_arm_iso(path: Path) -> Path:
+    descriptor = bytearray(2048)
+    descriptor[1:6] = b"CD001"
+    descriptor[6] = 1
+    descriptor[40:72] = b"CCCOMA_A64FRE_EN-US_DV9".ljust(32, b" ")
+    path.write_bytes(b"\0" * (16 * 2048) + descriptor)
+    return path
+
+
+def test_custom_windows_arm_iso_is_detected(tmp_path):
+    iso = make_windows_arm_iso(tmp_path / "windows-arm.iso")
+    profile = {
+        "id": "custom", "name": "Custom image", "family": "linux",
+        "arch": ["x86_64", "aarch64"], "firmware": "uefi",
+        "ram_mb": 4096, "cpus": 2, "disk_gb": 40,
+    }
+    detected = avm.profile_for_image("custom", profile, iso)
+    assert detected["family"] == "windows"
+    assert detected["arch"] == ["aarch64"]
+    assert detected["id"] == "windows11-arm64"
+
+
+def test_non_windows_custom_iso_stays_custom(tmp_path):
+    iso = tmp_path / "linux.iso"
+    iso.write_bytes(b"not an iso")
+    profile = {"id": "custom", "family": "linux", "arch": ["x86_64", "aarch64"]}
+    assert avm.profile_for_image("custom", profile, iso) == profile
+
+
+def test_windows_arm_qemu_uses_secure_uefi_usb_iso_and_nvme(tmp_path, monkeypatch):
+    iso = make_windows_arm_iso(tmp_path / "windows-arm.iso")
+    disk = tmp_path / "windows.qcow2"
+    monkeypatch.setattr(avm, "DISKS", tmp_path)
+    original_is_file = Path.is_file
+    firmware_files = {
+        "/usr/share/AAVMF/AAVMF_CODE.ms.fd",
+        "/usr/share/AAVMF/AAVMF_VARS.ms.fd",
+    }
+
+    def fake_is_file(path):
+        if str(path) in firmware_files:
+            return True
+        return original_is_file(path)
+
+    def fake_copy(src, dst):
+        Path(dst).write_bytes(b"vars")
+        return str(dst)
+
+    monkeypatch.setattr(Path, "is_file", fake_is_file)
+    monkeypatch.setattr(avm.shutil, "copy2", fake_copy)
+    vm = {
+        "id": "fd82b426", "name": "windows11", "image_path": str(iso),
+        "disk_path": str(disk), "cpus": 2, "memory_mb": 4096,
+        "profile": {"family": "windows", "arch": ["aarch64"]},
+    }
+    cmd, port = avm.qemu_command(vm, {
+        "architecture": "aarch64", "qemu_path": "/usr/bin/qemu-system-aarch64",
+        "accelerator": "tcg",
+    })
+    assert port > 5700
+    assert "qemu-xhci,id=usb" in cmd
+    assert any(item.startswith("usb-storage,drive=installmedia") for item in cmd)
+    assert any(item.startswith("nvme,drive=osdisk") for item in cmd)
+    assert any("AAVMF_CODE.ms.fd" in item for item in cmd)
+    assert "-cdrom" not in cmd
