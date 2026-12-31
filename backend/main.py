@@ -3,7 +3,7 @@ import json, os, platform, shutil, subprocess, uuid, urllib.request, threading, 
 from pathlib import Path
 from typing import Optional
 import psutil
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -121,6 +121,30 @@ def get_catalog():
     matching = [item for item in CATALOG["items"] if arch in item.get("arch", [])]
     matching.sort(key=lambda item: (not item.get("recommended", False), item.get("name", "")))
     return {"items": matching, "host_architecture": arch, "catalog_source": "GitHub (with bundled offline fallback)"}
+
+@app.post("/api/images/upload")
+async def upload_image(filename: str, request: Request):
+    # Browser file picker uploads directly to AVM; only the server stores the file.
+    clean = Path(filename).name
+    suffix = Path(clean).suffix.lower()
+    if suffix not in {".iso", ".img", ".qcow2", ".raw", ".vhd", ".vhdx"}:
+        raise HTTPException(400, "Choose an ISO, IMG, QCOW2, RAW, VHD, or VHDX file.")
+    ident = uuid.uuid4().hex
+    dest = IMAGES / f"{ident}{suffix}"
+    total = 0
+    try:
+        with open(dest, "wb") as output:
+            async for chunk in request.stream():
+                total += len(chunk)
+                if total > 100 * 1024 * 1024 * 1024:
+                    raise HTTPException(413, "Image file is larger than the 100 GB upload limit.")
+                output.write(chunk)
+        if total == 0:
+            raise HTTPException(400, "The selected file is empty.")
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
+    return {"path": str(dest), "filename": clean, "size": total}
 
 @app.post("/api/vms")
 def create_vm(req:CreateVM):
