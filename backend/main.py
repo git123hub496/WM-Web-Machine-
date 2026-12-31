@@ -153,7 +153,7 @@ def view_image(filename: str):
     target = (IMAGES / clean).resolve()
     if target.parent != IMAGES.resolve() or not target.is_file():
         raise HTTPException(404, "Image not found.")
-    return FileResponse(target, filename=clean)
+    return FileResponse(target, headers={'Content-Disposition': f'inline; filename="{clean}"'})
 
 @app.post("/api/vms")
 def create_vm(req:CreateVM):
